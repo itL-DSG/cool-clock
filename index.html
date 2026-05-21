@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态数字时钟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+        }
+
+        /* 背景装饰 */
+        .bg-decoration {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .bg-decoration::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(157, 0, 255, 0.03) 0%, transparent 50%);
+            animation: rotate 30s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .clock-container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 80px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        /* 时间显示 */
+        .time-display {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .time-unit {
+            font-size: 120px;
+            font-weight: 200;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5),
+                         0 0 60px rgba(0, 212, 255, 0.3),
+                         0 0 90px rgba(0, 212, 255, 0.1);
+            letter-spacing: 5px;
+            font-variant-numeric: tabular-nums;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .time-separator {
+            font-size: 80px;
+            font-weight: 100;
+            color: rgba(0, 212, 255, 0.6);
+            animation: blink 1s ease-in-out infinite;
+            margin: 0 5px;
+        }
+
+        .seconds {
+            font-size: 60px;
+            color: rgba(0, 212, 255, 0.8);
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { text-shadow: 0 0 30px rgba(0, 212, 255, 0.5), 0 0 60px rgba(0, 212, 255, 0.3); }
+            50% { text-shadow: 0 0 40px rgba(0, 212, 255, 0.7), 0 0 80px rgba(0, 212, 255, 0.5); }
+        }
+
+        /* 日期显示 */
+        .date-display {
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            font-weight: 300;
+        }
+
+        .date-display .year {
+            color: rgba(0, 212, 255, 0.9);
+        }
+
+        .date-display .weekday {
+            display: inline-block;
+            margin-left: 20px;
+            padding: 5px 15px;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(157, 0, 255, 0.2));
+            border-radius: 20px;
+            color: #fff;
+            font-weight: 400;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .clock-container {
+                padding: 40px 30px;
+            }
+            
+            .time-unit {
+                font-size: 60px;
+            }
+            
+            .time-separator {
+                font-size: 40px;
+            }
+            
+            .seconds {
+                font-size: 30px;
+            }
+            
+            .date-display {
+                font-size: 16px;
+                letter-spacing: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration"></div>
+    
+    <div class="clock-container">
+        <div class="time-display">
+            <span class="time-unit" id="hours">00</span>
+            <span class="time-separator">:</span>
+            <span class="time-unit" id="minutes">00</span>
+            <span class="time-separator">:</span>
+            <span class="time-unit seconds" id="seconds">00</span>
+        </div>
+        <div class="date-display">
+            <span class="year" id="year">2025</span>年
+            <span id="month">01</span>月
+            <span id="day">01</span>日
+            <span class="weekday" id="weekday">星期一</span>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        const yearEl = document.getElementById('year');
+        const monthEl = document.getElementById('month');
+        const dayEl = document.getElementById('day');
+        const weekdayEl = document.getElementById('weekday');
+
+        // 星期映射
+        const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+        // 补零函数
+        function padZero(num) {
+            return num.toString().padStart(2, '0');
+        }
+
+        // 更新时钟
+        function updateClock() {
+            const now = new Date();
+            
+            // 更新时间
+            hoursEl.textContent = padZero(now.getHours());
+            minutesEl.textContent = padZero(now.getMinutes());
+            secondsEl.textContent = padZero(now.getSeconds());
+            
+            // 更新日期
+            yearEl.textContent = now.getFullYear();
+            monthEl.textContent = padZero(now.getMonth() + 1);
+            dayEl.textContent = padZero(now.getDate());
+            weekdayEl.textContent = weekdays[now.getDay()];
+        }
+
+        // 初始化并每秒更新
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
